@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bootleg // TUCTF 2026 Writeup</title>
+<style>
+  :root{--bg:#070a08;--panel:#0e140f;--grn:#39ff5e;--grn-dim:#1f8a38;--amb:#ffcf4d;--cy:#4de0ff;--red:#ff5d5d;--txt:#c8f2d2;--muted:#6f9a79;--line:#1c2a1f;--mono:Consolas,"Liberation Mono",Menlo,monospace}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font-family:var(--mono);font-size:15px;line-height:1.6}
+  a{color:var(--cy)}
+  .wrap{max-width:960px;margin:0 auto;padding:0 20px}
+  header{padding:48px 0 28px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#0b100c,var(--bg))}
+  .tags{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .tag{border:1px solid var(--grn-dim);color:var(--grn);padding:2px 10px;font-size:12px;text-transform:uppercase;border-radius:3px}
+  .tag.amb{border-color:#8a6a1f;color:var(--amb)}
+  .tag.red{border-color:#8a2f2f;color:var(--red)}
+  h1{font-size:40px;margin:0 0 8px;color:#eafff0;text-shadow:0 0 14px rgba(57,255,94,.25)}
+  h1 span{color:var(--grn)}
+  .sub{color:var(--muted);margin:0}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:24px}
+  .stat{border:1px solid var(--line);background:var(--panel);padding:14px;text-align:center;border-radius:5px}
+  .stat .n{font-size:24px;color:var(--grn);font-weight:700}
+  .stat .l{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+  nav{position:sticky;top:0;background:rgba(7,10,8,.94);border-bottom:1px solid var(--line);padding:10px 0;z-index:5}
+  nav .wrap{display:flex;gap:6px;flex-wrap:wrap}
+  nav a{color:var(--muted);font-size:12px;padding:5px 10px;text-transform:uppercase;text-decoration:none}
+  nav a:hover{color:var(--grn)}
+  section{padding:36px 0;border-bottom:1px solid var(--line)}
+  h2{font-size:14px;color:var(--grn);text-transform:uppercase;letter-spacing:2px;margin:0 0 18px}
+  h2::before{content:"> ";color:var(--grn-dim)}
+  h3{color:var(--amb);font-size:15px;margin:22px 0 8px}
+  code{background:#111a12;color:var(--cy);padding:1px 6px;border-radius:3px;font-size:13px}
+  .note{border-left:3px solid var(--amb);background:rgba(255,207,77,.05);padding:12px 16px;margin:14px 0}
+  .dead{border-left:3px solid var(--red);background:var(--panel);padding:10px 14px;margin:8px 0;font-size:14px}
+  pre{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px;overflow-x:auto;font-size:12.5px;line-height:1.5;max-height:420px}
+  .flag{border:1px dashed var(--grn);padding:18px;text-align:center;border-radius:6px;margin-top:14px}
+  .flag .f{font-size:20px;color:var(--grn);letter-spacing:2px}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+  th{color:var(--grn);font-weight:normal;text-transform:uppercase;font-size:12px}
+  .team{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+  .member{border:1px solid var(--line);background:var(--panel);padding:14px;border-radius:5px}
+  .member .nm{color:var(--grn);font-weight:700}
+  .member .rl{color:var(--muted);font-size:12px}
+  footer{padding:30px 0 50px;color:var(--muted);font-size:13px;text-align:center}
+  @media(max-width:680px){h1{font-size:28px}.stats{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="tags">
+      <span class="tag">TUCTF 2026</span>
+      <span class="tag amb">Web · 500 pts</span>
+      <span class="tag red">Race Condition</span>
+      <span class="tag">ALTCHA v2</span>
+    </div>
+    <h1>BOOT<span>LEG</span></h1>
+    <p class="sub">Roulette race: parallel full-balance bets share one outcome and skip the balance check.</p>
+    <p class="sub">Target <code>bootleg.tuctf.com</code> · Author TNAR5 · Team Digit@l F0rtress</p>
+    <div class="stats">
+      <div class="stat"><div class="n">50</div><div class="l">Board value</div></div>
+      <div class="stat"><div class="n">80,000</div><div class="l">PBKDF2 cost</div></div>
+      <div class="stat"><div class="n">12</div><div class="l">Parallel bets</div></div>
+      <div class="stat"><div class="n">ACCEPTED</div><div class="l">Flag verdict</div></div>
+    </div>
+  </div>
+</header>
+
+<nav><div class="wrap">
+  <a href="#team">Team</a>
+  <a href="#solvelog">Solve Log</a>
+  <a href="#summary">Summary</a>
+  <a href="#recon">Recon</a>
+  <a href="#altcha">ALTCHA</a>
+  <a href="#race">The Race</a>
+  <a href="#solve">Solve</a>
+  <a href="#deadends">Dead Ends</a>
+  <a href="#lessons">Lessons</a>
+</div></nav>
+
+<main class="wrap">
+
+<section id="team">
+  <h2>Team</h2>
+  <div class="team" id="teamgrid"></div>
+  <p class="muted" style="color:var(--muted);font-size:13px;margin-top:12px">Edit the <code>TEAM</code> list in the script at the bottom of this page to add or change names.</p>
+</section>
+
+<section id="solvelog">
+  <h2>Team Solve Log</h2>
+  <p class="muted" style="color:var(--muted);font-size:13px">Digit@l F0rtress · 17th place · 2174 points · scoreboard frozen. Filter by member:
+    <select id="who" style="background:var(--panel);color:var(--txt);border:1px solid var(--line);padding:4px"></select>
+  </p>
+  <table>
+    <thead><tr><th>Challenge</th><th>Solver</th><th>Value</th><th>Time</th></tr></thead>
+    <tbody id="solvebody"></tbody>
+  </table>
+  <p class="muted" style="color:var(--muted);font-size:12px;margin-top:10px">Danny123's list shows three solves; the screenshot ended there, so it may be incomplete.</p>
+</section>
+
+<section id="summary">
+  <h2>Summary</h2>
+  <p>The casino's roulette has a <b>race condition</b>. The shop sells the flag for $1,000,000, and each fresh account starts with $100. Simultaneous bets all pass the balance check before any of them deduct, and they often land on the same winning number. Firing twelve full-balance bets at once can multiply the balance. Looping this over fresh accounts reaches the flag price.</p>
+</section>
+
+<section id="recon">
+  <h2>Recon</h2>
+  <p><code>robots.txt</code> contains two hints: <code>Disallow: /bkup/</code> and <code>Disallow: allowed.txt</code>. The <code>allowed.txt</code> file is a username allow-list. Registration only accepts <code>accept</code> followed by digits, so <code>acceptwolve184995</code> is rejected with "Bad name. Try to find our allow list ;)".</p>
+</section>
+
+<section id="altcha">
+  <h2>ALTCHA Proof-of-Work</h2>
+  <p><code>GET /altcha</code> returns a PBKDF2-SHA512 challenge (cost 80000, keyPrefix <code>00</code>). The counter must make <code>pbkdf2(nonce || uint32BE(counter), salt, 80000, 32)</code> start with <code>00</code>.</p>
+  <div class="note">The CDN widget sends a <b>v1</b> flat payload, and the server rejects it with "Captcha could not be verified." The server's <code>altcha-lib-java</code> verifier expects the <b>v2</b> envelope: <code>{challenge: &lt;whole /altcha response&gt;, solution: {counter, derivedKey}}</code>, base64-encoded.</div>
+  <p>Fetch a fresh challenge right before solving, since it expires in about 60 seconds. Node's async <code>crypto.pbkdf2</code> with <code>UV_THREADPOOL_SIZE</code> set runs far faster than Python here.</p>
+</section>
+
+<section id="race">
+  <h2>The Race</h2>
+  <p>Roulette bets are <code>POST /roulette/spin</code> with <code>{"color","amount"}</code>. The affordability check and the balance write are not atomic, so concurrent requests all see the same balance. Winning requests each credit their payout, and the balance grows by roughly <code>balance × (1 + wins)</code>.</p>
+  <pre>batch 0: 100 -> 900        amt=100     won=10
+batch 1: 900 -> 8100       amt=900     won=10
+batch 2: 8100 -> 72900     amt=8100    won=10
+batch 3: 72900 -> 801900   amt=72900   won=11
+batch 4: 801900 -> 1186812 amt=32076   won=12   (4% stage)</pre>
+  <p>Near the end the solver drops to a 4% stake to lower variance.</p>
+</section>
+
+<section id="solve">
+  <h2>Solve</h2>
+  <p>Core loop (<code>game.js</code>):</p>
+  <pre>const res = await Promise.all(spec.map(s =&gt; roll(s[0], s[1])));  // the race
+const nb = await bal();
+if (nb &gt;= 1000000) { /* POST /shop/buy item=flag; flag is in &lt;p class="msg"&gt; */ }
+if (nb &lt; amt) { /* broke: start a new account */ }</pre>
+  <p>Run it with:</p>
+  <pre>UV_THREADPOOL_SIZE=6 node game.js red 100% 12 300 roulette</pre>
+  <div class="flag">
+    <div class="f">TUCTF{REDACTED}</div>
+    <div class="muted" style="color:var(--muted);font-size:12px;margin-top:6px">Captured from the shop response after <code>item=flag</code></div>
+  </div>
+</section>
+
+<section id="deadends">
+  <h2>Dead Ends</h2>
+  <div class="dead"><b>v1 payloads:</b> every variant returned "Captcha could not be verified."</div>
+  <div class="dead"><b>Predicting the RNG:</b> java.util.Random, mulberry32, and an LCG tested against recorded spins with ±5000 ms offsets produced no match.</div>
+  <div class="dead"><b>Type confusion on amount and guess:</b> decimals, arrays, and large integers were rejected or truncated with no gain.</div>
+  <div class="dead"><b>Hedging across colours:</b> bets on red, black, and green in one batch are accounted serially, so they just bleed the green stake.</div>
+</section>
+
+<section id="lessons">
+  <h2>Lessons</h2>
+  <table>
+    <tr><th>Takeaway</th></tr>
+    <tr><td>A CAPTCHA that rejects a correct proof of work usually means a payload-version mismatch. Check the server's verifier, not only the client widget.</td></tr>
+    <tr><td>Proof-of-work challenges are CPU-bound, so use the fastest runtime available.</td></tr>
+    <tr><td><code>robots.txt</code> entries can be hints, not just forbidden paths.</td></tr>
+    <tr><td>If a winning batch credits several times the stake, the balance check is racing a non-atomic write.</td></tr>
+  </table>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    Bootleg · TUCTF 2026 · Web · post-event writeup · contest ended 2026-12-06 18:00 UTC
+  </div>
+</footer>
+
+<script>
+// ===== EDIT YOUR TEAM HERE =====
+const TEAM = [
+  { name: "Danny123", role: "Captain" },
+  { name: "asirouter", role: "Member" },
+  { name: "smallie", role: "Member" },
+  { name: "Meade", role: "Member" }
+];
+// ================================
+// Solve log from the CTFd team screenshots (Bootleg is the 50-pt solve by asirouter)
+const SOLVES = [
+  ["Twenty-One Questions",50,"asirouter","Dec 6 5:34 AM"],
+  ["Dadnuvo 2: Grounded",425,"asirouter","Dec 6 3:54 AM"],
+  ["Cruise Night",0,"asirouter","Dec 5 5:50 PM"],
+  ["Fresh Coat",50,"asirouter","Dec 5 5:48 PM"],
+  ["Salt Shed",50,"asirouter","Dec 5 5:25 PM"],
+  ["Snow Day",205,"asirouter","Dec 5 5:13 PM"],
+  ["Supply Drop",50,"asirouter","Dec 5 4:27 PM"],
+  ["Dadnuvo",374,"asirouter","Dec 5 12:37 AM"],
+  ["Very Loveable",50,"asirouter","Dec 4 10:01 PM"],
+  ["Dyno Day",50,"asirouter","Dec 4 5:49 PM"],
+  ["Bootleg",50,"asirouter","Dec 4 4:46 PM"],
+  ["You Wouldn't Download a Car",50,"asirouter","Dec 4 4:36 PM"],
+  ["Print Bait Ooh Ha Ha!",50,"asirouter","Dec 4 3:19 PM"],
+  ["Lizard",50,"asirouter","Dec 4 2:51 PM"],
+  ["Never Ending Crypto: Forever",50,"asirouter","Dec 4 2:10 PM"],
+  ["MedGraph: Reloaded",50,"asirouter","Dec 4 1:51 PM"],
+  ["Crumb Trail",50,"asirouter","Dec 4 1:07 PM"],
+  ["The Wheels on the (CAN)Bus",50,"asirouter","Dec 4 12:53 PM"],
+  ["SuperSync",50,"Danny123","Dec 4 12:35 PM"],
+  ["Roast of the Month",50,"Danny123","Dec 4 12:32 PM"],
+  ["notplayingfair",50,"Danny123","Dec 4 12:32 PM"],
+  ["Capture the Wrapped",50,"smallie","Dec 4 1:22 PM"],
+  ["Magic Star",50,"smallie","Dec 4 12:41 PM"],
+  ["Dangling Flags",50,"smallie","Dec 4 12:38 PM"],
+  ["Ordering",50,"smallie","Dec 4 12:34 PM"],
+  ["Faulty Archive",50,"smallie","Dec 4 12:27 PM"],
+  ["Stale Press",50,"Meade","Dec 5 4:50 PM"],
+  ["Join the Discord",10,"Meade","Dec 4 12:07 PM"],
+  ["Welcome",10,"Meade","Dec 4 12:06 PM"]
+];
+const grid = document.getElementById("teamgrid");
+TEAM.forEach(m => {
+  const n = SOLVES.filter(s => s[2] === m.name).length;
+  const d = document.createElement("div");
+  d.className = "member";
+  d.innerHTML = `<div class="nm"></div><div class="rl"></div>`;
+  d.querySelector(".nm").textContent = m.name;
+  d.querySelector(".rl").textContent = m.role + " · " + n + " solves";
+  grid.appendChild(d);
+});
+// solve log + filter
+const sel = document.getElementById("who");
+const body = document.getElementById("solvebody");	sel.innerHTML = `<option value="">Everyone</option>` + TEAM.map(m => `<option>${m.name}</option>`).join("");
+function renderSolves() {
+  body.innerHTML = "";
+  SOLVES.filter(s => !sel.value || s[2] === sel.value).forEach(s => {
+    const tr = document.createElement("tr");
+    if (s[0] === "Bootleg") tr.style.color = "var(--amb)";
+    [s[0], s[2], s[1], s[3]].forEach(v => {
+      const td = document.createElement("td");
+      td.textContent = v;
+      tr.appendChild(td);
+    });
+    body.appendChild(tr);
+  });
+}	sel.addEventListener("change", renderSolves);
+renderSolves();
+</script>
+</body>
+</html>
